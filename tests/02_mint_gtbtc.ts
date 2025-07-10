@@ -87,7 +87,7 @@ describe("solana-gt-btc", () => {
     };
     // console.log("mintGtbtcAccount", mintGtbtcAccount);
     const mintGtbtcParams = {
-      amount: new anchor.BN(300_000_002_121_000),
+      amount: new anchor.BN(1_000_000_000),
       gtbtcMintSeed: gtbtcSeed,
     };
 

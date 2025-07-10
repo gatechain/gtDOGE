@@ -113,7 +113,7 @@ describe("solana-gt-btc", () => {
     };
     // console.log("burnGtbtcAccount", burnGtbtcAccount);
     const burnGtbtcParams = {
-      burnAmount: new anchor.BN(300_000_002_121_000),
+      burnAmount: new anchor.BN(300_000_000),
       gtbtcMintSeed: gtbtcSeed,
     };
 

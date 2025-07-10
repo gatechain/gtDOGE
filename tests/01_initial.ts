@@ -7,6 +7,7 @@ import {
   Connection,
   Keypair,
   LAMPORTS_PER_SOL,
+  PublicKey,
   sendAndConfirmTransaction,
   SystemProgram,
 } from '@solana/web3.js';
@@ -31,8 +32,9 @@ describe("solana-gt-btc", () => {
   const SEED_MINT = "mint";
 
   const gtbtcSeed = "gate224501910"; // TODO
-  const maxSupply = new anchor.BN(1_000_000_000_000_000); // 1_000_000_000_000000 GTBTC // TODO; PS: decimal is 6
+  const maxSupply = new anchor.BN(2_000_000_000); // 1_000_000_000_000000 GTBTC // TODO; PS: decimal is 6
 
+  const TOKEN_METADATA_PROGRAM_ID = new PublicKey("metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s");
 
   let mockOwnerKeypair = Keypair.fromSecretKey(
     Uint8Array.from([
@@ -85,6 +87,14 @@ describe("solana-gt-btc", () => {
     console.log("gtbtcMintPubkey", gtbtcMintPubkey.pdaAddress.toBase58());
     console.log("gtbtcMintPubkey.bump", gtbtcMintPubkey.bump);
 
+
+    const metadataPubkey = getPdaAddress(
+      [Buffer.from("metadata"), Buffer.from(TOKEN_METADATA_PROGRAM_ID.toBuffer()), Buffer.from(gtbtcMintPubkey.pdaAddress.toBuffer())],
+      TOKEN_METADATA_PROGRAM_ID
+    );
+    console.log("metadataPubkey", metadataPubkey.pdaAddress.toBase58());
+    console.log("metadataPubkey.bump", metadataPubkey.bump);
+
     const initializeAccount = {
       admin: mockOwnerKeypair.publicKey,
       authStore: authStorePubkey.pdaAddress,
@@ -92,12 +102,17 @@ describe("solana-gt-btc", () => {
       systemProgram: SystemProgram.programId,
       tokenProgram: TOKEN_PROGRAM_ID,
       gtbtcAuthority: gtbtcAuthorityPubkey.pdaAddress,
+      tokenMetadataProgram: TOKEN_METADATA_PROGRAM_ID,
+      metadata: metadataPubkey.pdaAddress,
     };
     console.log("initializeAccount", initializeAccount);
     const initializeParams = {
       operatorPubKey: owner.publicKey,  // TODO: replace it with your key.
       gtbtcMintSeed: gtbtcSeed,
       maxSupply: maxSupply, 
+      name: "Gate Wrapped BTC",
+      symbol: "gtBTC",
+      uri: "",
     };
 
     const initializeTx = await solBtcProgram.methods.initialize(initializeParams).accountsStrict(initializeAccount).preInstructions([
