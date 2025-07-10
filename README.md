@@ -1,405 +1,604 @@
-# GT Staking Token - Upgradeable ERC20 Token
+# GTBTC Smart Contract
 
-This repository contains a feature-complete upgradeable ERC20 token implementation that supports EIP3009 and EIP2612 standards, with advanced features including blacklisting, pausing, exchange rate management, and more.
+## Overview
 
-## Table of Contents
+GTBTC is a Solana-based token contract that implements a Bitcoin-pegged token on the Solana blockchain. This contract allows for minting and burning of GTBTC tokens with administrative controls for managing supply and exchange ratios.
 
-- [Project Overview](#project-overview)
-- [Contract Architecture](#contract-architecture)
-- [Key Features](#key-features)
-- [Technical Features](#technical-features)
-- [Installation and Compilation](#installation-and-compilation)
-- [Deployment Guide](#deployment-guide)
-- [Usage Instructions](#usage-instructions)
-- [Security Features](#security-features)
-- [Development Guide](#development-guide)
-- [Testing](#testing)
+GTBTC (GT Bitcoin) is designed to be a fully collateralized Bitcoin representation on the Solana blockchain, enabling users to access Bitcoin's value while leveraging Solana's speed and low transaction costs. The contract provides:
 
-## Project Overview
+- **Pegged Value**: Each GTBTC token represents a specific amount of Bitcoin based on the configurable exchange ratio
+- **Controlled Supply**: Minting and burning mechanisms with maximum supply limits
+- **Administrative Controls**: Role-based access for different operations
+- **Safety Mechanisms**: Pause functionality for emergency situations
+- **Transparent Operations**: Event emissions for all significant state changes
 
-This is an ERC20 token built on OpenZeppelin's upgradeable contract standards with the following characteristics:
+## Architecture
 
-- **Upgradeability**: Uses the UUPS proxy pattern to support contract upgrades
-- **Modern Standards**: Implements EIP3009 and EIP2612 for gasless operations
-- **Security Features**: Blacklisting, pausing, permission management, etc.
-- **Exchange Rate Management**: Supports dynamic exchange rate adjustments
-- **Fund Recovery**: Built-in fund rescue functionality
-- **Maximum Supply Cap**: Enforces a maximum token supply limit
-
-## Contract Architecture
-
-### Inheritance Structure
-
-```
-FiatToken
-├── BaseFiatToken
-│   ├── AbstractBaseFiatToken
-│   └── Blacklistable
-├── EIP3009
-│   ├── EIP712Domain
-│   └── EIP712
-├── EIP2612
-│   ├── EIP712Domain
-│   └── EIP712
-└── UUPSUpgradeable
-```
-
-### Core Components
-
-- **FiatToken**: Main contract implementing ERC20 with additional features
-- **BaseFiatToken**: Base implementation with core token functionality
-- **Blacklistable**: Manages address blacklisting for compliance
-- **EIP712Domain**: Manages domain separator for typed structured data
-- **EIP3009**: Implements gasless transfers with authorization
-- **EIP2612**: Implements permit function for gasless approvals
-
-## Key Features
-
-1. **UUPS Upgradeable Pattern**
-   - Supports contract upgrades while preserving state
-   - Only authorized addresses can perform upgrades
-
-2. **Blacklisting System**
-   - Restrict specific addresses from transferring tokens
-   - Compliance tool for regulatory requirements
-
-3. **Pausable Functionality**
-   - Emergency pause for all token transfers
-   - Protection against potential security incidents
-
-4. **Exchange Rate Management**
-   - Dynamic exchange rate adjustments
-   - Rate change restrictions to prevent manipulation
-
-5. **EIP2612 Permit**
-   - Gasless approval mechanism
-   - Improves UX by eliminating the need for two transactions
-
-6. **EIP3009 Authorization**
-   - Gasless transfers with signed authorizations
-   - Includes receiveWithAuthorization and transferWithAuthorization
-
-7. **Fund Recovery**
-   - Rescue accidentally sent ERC20 tokens
-   - Recover native blockchain currency
-
-8. **Maximum Supply Cap**
-   - Enforces a maximum token supply limit (1 billion tokens)
-   - Prevents unlimited minting
-
-## Technical Features
-
-- **Solidity Version**: ^0.8.18
-- **OpenZeppelin Libraries**: Uses v5.0.1 for security and standardization
-- **EIP-712 Typed Data**: Structured data signing for secure off-chain approvals
-- **Role-Based Access Control**: Different roles for minting, blacklisting, etc.
-
-## Installation and Compilation
-
-```bash
-# Clone the repository
-git clone https://github.com/yourusername/gtbtc.git
-cd gtbtc
-
-# Install dependencies
-npm install
-
-# Compile contracts
-npx hardhat compile
-```
-
-## Deployment Guide
-
-```bash
-# Deploy to local network
-npx hardhat run scripts/deploy.js --network localhost
-
-# Deploy to testnet
-npx hardhat run scripts/deploy.js --network goerli
-
-# Deploy to mainnet
-npx hardhat run scripts/deploy.js --network mainnet
-```
-
-The deployment process uses the UUPS proxy pattern to ensure upgradeability.
-
-## Usage Instructions
-
-### Contract Initialization
-
-The token is initialized with the following parameters:
-
-```solidity
-function initialize(
-    string memory tokenName,
-    string memory tokenSymbol,
-    string memory tokenCurrency,
-    uint8 tokenDecimals,
-    address newBlacklister,
-    address _rateController,
-    address lostAndFound,
-    uint256 _exchangeRate,
-    uint256 _maxSupply
-) external initializer
-```
-
-### Key Operations
-
-- **Minting**: Only authorized minters can create new tokens
-- **Burning**: Token holders can burn their own tokens
-- **Transfers**: Standard ERC20 transfers with blacklist and pause checks
-- **Gasless Operations**: Use permit or authorization functions
-
-## Security Features
-
-- **Role Separation**: Different roles for different administrative functions
-- **Pausable**: Emergency pause functionality
-- **Blacklisting**: Compliance tool for restricting addresses
-- **Exchange Rate Protection**: Limits on rate changes to prevent manipulation
-- **Upgradeable with Security**: UUPS pattern with authorization checks
-
-## Development Guide
+The GTBTC contract is built using the Anchor framework for Solana and follows a modular architecture designed for security, maintainability, and upgradability.
 
 ### Project Structure
 
 ```
-/contracts
-  /base           # Base contracts and core functionality
-  /util           # Utility contracts and libraries
-  *.sol           # Main contract files
-/scripts          # Deployment and interaction scripts
-/test             # Test suite
+programs/solana-gt-btc/
+├── src/
+│   ├── lib.rs                 # Main program entry point and instruction definitions
+│   ├── instructions/          # Implementation of all contract instructions
+│   │   ├── initialize.rs      # Contract initialization logic
+│   │   ├── mint_gtbtc.rs      # Token minting functionality
+│   │   ├── burn_gtbtc.rs      # Token burning functionality
+│   │   ├── update_status.rs   # Administrative functions for updating contract state
+│   │   └── mod.rs             # Module exports
+│   ├── states/                # Contract state definitions
+│   │   ├── auth_store.rs      # Main contract configuration state
+│   │   ├── events.rs          # Event definitions for on-chain logging
+│   │   └── mod.rs             # Module exports
+│   ├── constants/             # Contract constants
+│   │   ├── constants.rs       # Seed constants for PDAs
+│   │   └── mod.rs             # Module exports
+│   └── error.rs               # Custom error definitions
 ```
 
-### Code Style
+### Core Components
 
-The project uses Prettier for code formatting:
+1. **Program Module (`lib.rs`)**: 
+   - Serves as the main entry point for the contract
+   - Defines all the instructions available in the contract
+   - Routes instruction calls to their respective implementation modules
+   - Declares the program ID: `gtMN4gZKmXpfm5CxeswjxiXL3oh1iKjsA5ET7po3XbU`
 
-```bash
-npm run format   # Format Solidity files
+2. **Instructions**: 
+   - Separate modules for each core functionality
+   - Each module contains account validation structures and instruction logic
+   - Implements access control checks for different operations
+   - Emits events for on-chain logging
+
+3. **States**: 
+   - Defines data structures that store the contract's state
+   - Includes the main `AuthStore` configuration state
+   - Contains event definitions for on-chain logging
+
+4. **Constants**: 
+   - Defines predefined values and seeds used throughout the contract
+   - Includes seeds for Program Derived Addresses (PDAs)
+
+5. **Error Handling**: 
+   - Custom error types with descriptive messages
+   - Specific error codes for different validation failures
+
+### Design Patterns
+
+1. **Program Derived Addresses (PDAs)**:
+   - Used for deterministic address generation
+   - Ensures that contract accounts can only be modified by the program
+   - Key PDAs include the auth store, token mint, and token authority
+
+2. **Cross-Program Invocation (CPI)**:
+   - Used to interact with the SPL Token program for token operations
+   - Enables minting and burning of GTBTC tokens
+
+3. **Event-driven architecture**:
+   - Emits events for all significant state changes
+   - Provides transparency and auditability
+
+4. **Access control**:
+   - Role-based permissions for different operations
+   - Admin role for contract management
+   - Exchange ratio operator role for updating exchange parameters
+
+## Data Structures
+
+### AuthStore
+
+The central state account that stores the contract's configuration:
+
+```rust
+#[account(zero_copy(unsafe))]
+#[derive(Default, Debug)]
+#[repr(C)]
+pub struct AuthStore {
+    pub admin_key: Pubkey,                // Administrator public key with full control
+    pub exchange_ratio_operator: Pubkey,  // Operator authorized to update exchange ratio
+    pub exchange_ratio: u64,              // GTBTC:BTC exchange ratio (multiplier)
+    pub max_supply: u64,                  // Maximum token supply limit
+    pub is_paused: u8,                    // Minting/burning status (0: active, 1: paused)
+}
 ```
 
+**Field Details:**
 
-The test suite includes 61 tests covering various aspects of the token functionality, including:
+- **admin_key**: The public key of the administrator who has full control over the contract. The admin can mint and burn tokens, pause and resume operations, and update the maximum supply.
 
-- Basic ERC20 operations
-- Blacklist functionality
-- Pause functionality
-- Exchange rate management
-- EIP2612 permit functionality
-- EIP3009 authorization functionality
-- UUPS upgrade mechanism
-- Fund recovery features
+- **exchange_ratio_operator**: The public key of the operator who is authorized to update the exchange ratio between GTBTC and BTC. This role is separated from the admin role for better security and operational flexibility.
 
+- **exchange_ratio**: The conversion rate between GTBTC and BTC. A ratio of 1 means 1 GTBTC = 1 BTC, a ratio of 2 means 1 GTBTC = 2 BTC, and so on. This allows for adjustments in the token's value relative to Bitcoin.
+
+- **max_supply**: The maximum number of GTBTC tokens that can be minted. This cap provides protection against inflation and ensures the token maintains its value proposition.
+
+- **is_paused**: A flag indicating whether minting and burning operations are currently paused. A value of 0 means operations are active, while a value of 1 means they are paused. This provides an emergency stop mechanism.
+
+### Events
+
+The contract emits various events to track operations and provide transparency:
+
+#### InitializeEvent
+```rust
+#[event]
+pub struct InitializeEvent {
+    pub admin_pub_key: Pubkey,
+    pub exchange_ratio_operator_pub_key: Pubkey,
+    pub is_paused: u8,
+    pub exchange_ratio: u64,
+    pub max_supply: u64,
+}
 ```
-FiatToken
-  ↳ BaseFiatToken
-      ↳ AbstractBaseFiatToken
-      ↳ PausableUpgradeable
-      ↳ Blacklistable
-          ↳ OwnableUpgradeable
-  ↳ EIP3009
-      ↳ EIP712Domain
-      ↳ EIP712
-  ↳ EIP2612
-      ↳ EIP712Domain
-      ↳ EIP712
-  ↳ UUPSUpgradeable
+Emitted when the contract is initialized with its initial configuration.
+
+#### MintGtbtcEvent
+```rust
+#[event]
+pub struct MintGtbtcEvent {
+    pub mint: Pubkey,
+    pub recipient_token_account: Pubkey,
+    pub amount: u64,
+}
 ```
+Emitted when GTBTC tokens are minted, recording the mint address, recipient account, and amount.
 
-### Core Contracts
-
-| Contract | Description |
-|------|----------|
-| `FiatToken` | Main contract implementing ERC20 with EIP3009/EIP2612 and rescue functionality |
-| `BaseFiatToken` | Base implementation with core token functionality, pausing, and blacklisting |
-| `AbstractBaseFiatToken` | Abstract contract defining the core token interface |
-| `Blacklistable` | Blacklist management functionality |
-| `EIP3009` | Gasless transfer authorization via signed messages |
-| `EIP2612` | Gasless approval operations via permit function |
-| `EIP712Domain` | Manages domain separator for typed structured data |
-
-## Main Features
-
-### 🔥 Core Functions
-
-#### ERC20 Standard Functions
-- `transfer()` - Transfer tokens
-- `approve()` - Approve spending
-- `transferFrom()` - Transfer from approved amount
-- `balanceOf()` - Query balance
-- `allowance()` - Query approved amount
-
-#### Minting and Burning
-- `mint()` - Mint tokens (minters only)
-- `burn()` - Burn tokens (minters only)
-- `configureMinter()` - Configure minter
-- `removeMinter()` - Remove minter
-
-#### Exchange Rate Management
-- `updateExchangeRate()` - Update exchange rate
-- `getExchangeRate()` - Get current exchange rate
-- `updateRateController()` - Update rate controller
-
-### 🚀 Advanced Features
-
-#### EIP3009 - Gasless Transfers
-- `transferWithAuthorization()` - Transfer with authorization
-- `receiveWithAuthorization()` - Receive with authorization
-- `cancelAuthorization()` - Cancel authorization
-
-#### EIP2612 - Gasless Approvals
-- `permit()` - Approve via signature
-- `increaseAllowance()` - Increase approval amount
-- `decreaseAllowance()` - Decrease approval amount
-
-#### Administrative Functions
-- `pause()` / `unpause()` - Pause/unpause contract
-- `blacklist()` / `unBlacklist()` - Blacklist management
-- `rescueERC20()` - Rescue ERC20 tokens
-- `refundETH()` - Rescue ETH
-
-## Technical Features
-
-### Upgradeability
-- Uses UUPS proxy pattern
-- Supports contract logic upgrades
-- Preserves state data
-
-### Security
-- Multiple permission controls
-- Blacklist mechanism
-- Pause functionality
-- Exchange rate change limit (20%)
-
-### Gas Optimization
-- EIP3009 gasless transfers
-- EIP2612 gasless approvals
-- Optimized storage layout
-
-## Installation and Compilation
-
-### Requirements
-- Node.js 18+
-- npm or yarn
-- Hardhat
-
-### Install Dependencies
-```bash
-npm install
+#### BurnGtbtcEvent
+```rust
+#[event]
+pub struct BurnGtbtcEvent {
+    pub mint: Pubkey,
+    pub source_token_account: Pubkey,
+    pub amount: u64,
+}
 ```
+Emitted when GTBTC tokens are burned, recording the mint address, source account, and amount.
 
-### Compile Contracts
-```bash
-npx hardhat compile
+#### MintAndBurnStatusEvent
+```rust
+#[event]
+pub struct MintAndBurnStatusEvent {
+    pub is_paused: u8,
+}
 ```
+Emitted when the minting/burning status changes (paused or resumed).
 
-## Deployment Guide
+#### UpdateExchangeRatioEvent
+```rust
+#[event]
+pub struct UpdateExchangeRatioEvent {
+    pub previous_exchange_ratio: u64,
+    pub exchange_ratio: u64,
+}
+```
+Emitted when the exchange ratio between GTBTC and BTC is updated, recording both the previous and new values.
 
-### 1. Environment Configuration
+#### UpdateMaxSupplyEvent
+```rust
+#[event]
+pub struct UpdateMaxSupplyEvent {
+    pub previous_max_supply: u64,
+    pub max_supply: u64,
+}
+```
+Emitted when the maximum supply limit is updated, recording both the previous and new values.
 
-Create a `.env` file:
-```env
-PRIVATE_KEY=your_private_key
-MAINNET_RPC_URL=your_mainnet_rpc
-SEPOLIA_RPC_URL=your_sepolia_rpc
+### Error Codes
+
+The contract defines custom error codes for better error reporting:
+
+```rust
+#[error_code]
+pub enum ErrorCode {
+    #[msg("Invalid Exchange Ratio")]
+    InvalidExchangeRatio,
+
+    #[msg("Invalid Admin")]
+    InvalidAdmin,
+
+    #[msg("Invalid Exchange Ratio Operator")]
+    InvalidExchangeRatioOperator,
+
+    #[msg("Mint and Burn Already Paused")]
+    MintAndBurnAlreadyPaused,
+
+    #[msg("Mint and Burn Not Paused")]
+    MintAndBurnNotPaused,
+
+    #[msg("Invalid burn authority")]
+    InvalidBurnAuthority,
+
+    #[msg("Invalid Amount")]
+    InvalidAmount,
+
+    #[msg("Max Supply Reached")]
+    MaxSupplyReached,
+
+    #[msg("Less Than Previous Max Supply")]
+    LessThanPreviousMaxSupply,
+}
 ```
 
+## Core Functions
+
+### Initialization
+
+```rust
+pub fn initialize(ctx: Context<Initialize>, params: InitializeParams) -> Result<()>
 ```
 
-### 2. Initialization Parameters
+**Purpose**: Initializes the GTBTC contract with its initial configuration.
 
-The following parameters are required for deployment:
-- `tokenName` - Token name
-- `tokenSymbol` - Token symbol
-- `tokenCurrency` - Currency type
-- `tokenDecimals` - Decimal places
-- `newBlacklister` - Blacklist administrator
-- `rateController` - Rate controller
-- `exchangeRate` - Initial exchange rate
-- `maxSupply` - Maximum token supply
+**Parameters**:
+- `params.operator_pub_key`: The public key of the exchange ratio operator
+- `params.gtbtc_mint_seed`: A seed string used to generate the GTBTC token mint address
+- `params.max_supply`: The maximum supply limit for the GTBTC token
 
-## Usage Instructions
+**Implementation Details**:
+- Creates the `auth_store` PDA to store contract configuration
+- Creates the GTBTC token mint with 6 decimals
+- Sets the initial exchange ratio to 1 (1 GTBTC = 1 BTC)
+- Sets the initial paused status to 0 (not paused)
+- Emits an `InitializeEvent` with the initial configuration
 
-### Basic Operations
+**Access Control**:
+- Can only be called once (enforced by checking if admin_key is default)
+- Requires a valid operator public key (non-zero)
 
-#### Transfers
-```javascript
-// Standard transfer
-await token.transfer(to, amount);
-
-// Approved transfer
-await token.approve(spender, amount);
-await token.transferFrom(from, to, amount);
+**Account Structure**:
+```rust
+pub struct Initialize<'info> {
+    #[account(mut,)]
+    pub admin: Signer<'info>,
+    #[account(init, payer = admin, space = 8 + size_of::<AuthStore>(), seeds=[SEED_AUTH_STORE], bump,)]
+    pub auth_store: AccountLoader<'info, AuthStore>,
+    #[account(init, payer = admin, mint::decimals = 6, mint::authority = gtbtc_authority.key(), 
+              mint::freeze_authority = gtbtc_authority.key(), 
+              seeds = [SEED_MINT, params.gtbtc_mint_seed.as_bytes().as_ref()], bump,)]
+    pub gtbtc_mint: Account<'info, Mint>,
+    #[account(mut, seeds = [SEED_GTBTC_AUTHORITY], bump,)]
+    pub gtbtc_authority: SystemAccount<'info>,
+    pub system_program: Program<'info, System>,
+    pub token_program: Program<'info, Token>,
+}
 ```
 
-#### Gasless Operations
-```javascript
-// EIP2612 approval
-const signature = await signPermit(owner, spender, value, deadline);
-await token.permit(owner, spender, value, deadline, v, r, s);
+### Token Operations
 
-// EIP3009 transfer
-const auth = await signTransferAuth(from, to, value, validAfter, validBefore, nonce);
-await token.transferWithAuthorization(from, to, value, validAfter, validBefore, nonce, v, r, s);
+#### Mint GTBTC
+
+```rust
+pub fn mint_gtbtc(ctx: Context<MintGtbtcAccounts>, params: MintGtbtcParams) -> Result<()>
 ```
 
-### Administrative Operations
+**Purpose**: Mints new GTBTC tokens to a specified account.
 
-#### Minting Management
-```javascript
-// Configure minter
-await token.configureMinter(minter, allowance);
+**Parameters**:
+- `params.amount`: The amount of GTBTC tokens to mint (in base units)
+- `params.gtbtc_mint_seed`: The seed string used to derive the GTBTC token mint address
 
-// Mint tokens
-await token.mint(to, amount);
+**Implementation Details**:
+- Validates that the amount is greater than 0
+- Checks that minting won't exceed the maximum supply limit
+- Uses the GTBTC authority PDA to mint tokens to the recipient account
+- Emits a `MintGtbtcEvent` with the mint details
+
+**Access Control**:
+- Only the admin can mint tokens
+- Minting must not be paused (`is_paused == 0`)
+- The recipient token account must belong to the admin
+
+**Validation**:
+- Checks that the amount is greater than 0
+- Ensures that minting won't exceed the maximum supply limit
+
+#### Burn GTBTC
+
+```rust
+pub fn burn_gtbtc(ctx: Context<BurnGtbtcAccounts>, params: BurnGtbtcParams) -> Result<()>
 ```
 
-#### Exchange Rate Management
-```javascript
-// Update exchange rate
-await token.updateExchangeRate(newRate);
+**Purpose**: Burns GTBTC tokens from a specified account.
 
-// Get current exchange rate
-const rate = await token.getExchangeRate();
+**Parameters**:
+- `params.burn_amount`: The amount of GTBTC tokens to burn (in base units)
+- `params.gtbtc_mint_seed`: The seed string used to derive the GTBTC token mint address
+
+**Implementation Details**:
+- Validates that the burn amount is greater than 0
+- Burns the specified amount of tokens from the source account
+- Emits a `BurnGtbtcEvent` with the burn details
+
+**Access Control**:
+- Only the admin can burn tokens
+- Burning must not be paused (`is_paused == 0`)
+- The source token account must belong to the admin
+
+**Validation**:
+- Checks that the burn amount is greater than 0
+- Verifies that the source token account belongs to the admin
+
+### Administrative Functions
+
+#### Pause Mint and Burn
+
+```rust
+pub fn pause_mint_and_burn(ctx: Context<UpdateByAdminAccounts>) -> Result<()>
 ```
+
+**Purpose**: Pauses the minting and burning operations in case of emergencies.
+
+**Implementation Details**:
+- Sets the `is_paused` flag to 1
+- Emits a `MintAndBurnStatusEvent` with the updated status
+
+**Access Control**:
+- Only the admin can pause minting and burning
+- Cannot pause if already paused
+
+#### Resume Mint and Burn
+
+```rust
+pub fn resume_mint_and_burn(ctx: Context<UpdateByAdminAccounts>) -> Result<()>
+```
+
+**Purpose**: Resumes the minting and burning operations after they have been paused.
+
+**Implementation Details**:
+- Sets the `is_paused` flag to 0
+- Emits a `MintAndBurnStatusEvent` with the updated status
+
+**Access Control**:
+- Only the admin can resume minting and burning
+- Cannot resume if not paused
+
+#### Update Maximum Supply
+
+```rust
+pub fn update_max_supply(ctx: Context<UpdateByAdminAccounts>, params: UpdateMaxSupplyParams) -> Result<()>
+```
+
+**Purpose**: Updates the maximum supply limit for the GTBTC token.
+
+**Parameters**:
+- `params.max_supply`: The new maximum supply limit
+
+**Implementation Details**:
+- Validates that the new max supply is greater than the previous max supply
+- Updates the `max_supply` in the auth_store
+- Emits an `UpdateMaxSupplyEvent` with the previous and new max supply
+
+**Access Control**:
+- Only the admin can update the maximum supply
+
+**Validation**:
+- New max supply must be greater than the previous max supply
+
+#### Update Exchange Ratio
+
+```rust
+pub fn update_exchange_ratio(ctx: Context<UpdateExchangeRatioAccounts>, params: UpdateExchangeRatioParams) -> Result<()>
+```
+
+**Purpose**: Updates the exchange ratio between GTBTC and BTC.
+
+**Parameters**:
+- `params.exchange_ratio`: The new exchange ratio (GTBTC:BTC)
+
+**Implementation Details**:
+- Validates that the new exchange ratio is at least 1
+- Updates the `exchange_ratio` in the auth_store
+- Emits an `UpdateExchangeRatioEvent` with the previous and new exchange ratio
+
+**Access Control**:
+- Only the exchange ratio operator can update the exchange ratio
+
+**Validation**:
+- New exchange ratio must be at least 1
 
 ## Security Features
 
 ### Role-Based Access Control
-- **Owner**: Contract owner, can update key parameters
-- **Blacklister**: Blacklist administrator
-- **Rate Controller**: Exchange rate controller
-- **Minters**: Authorized to mint tokens
 
-### Security Mechanisms
-- **Pause Functionality**: Can pause all operations in emergency situations
-- **Blacklisting**: Prevents transactions from specific addresses
-- **Exchange Rate Limits**: Single rate change cannot exceed 20%
-- **Signature Verification**: EIP712 structured data signing
+The contract implements strict role-based access control:
 
-### Fund Security
-- **Rescue Functionality**: Can rescue tokens accidentally sent to the contract
-- **ETH Recovery**: Can extract ETH from the contract
-- **Role Separation**: Different functions managed by different roles
+1. **Admin Role**: 
+   - Has full control over the contract
+   - Can mint and burn tokens
+   - Can pause and resume minting/burning
+   - Can update the maximum supply
+   - Set during initialization and cannot be changed
 
-## Development Guide
+2. **Exchange Ratio Operator Role**:
+   - Can only update the exchange ratio
+   - Cannot perform any other administrative functions
+   - Set during initialization and cannot be changed
 
-### Contract Upgrades
+### Supply Management
 
-1. Modify contract code
-2. Compile new version
-3. Deploy using upgrade script
+1. **Maximum Supply Cap**:
+   - Prevents minting beyond the defined maximum supply
+   - Can only be increased, not decreased
+   - Provides protection against inflation
+   - Enforced in the mint_gtbtc function
 
+2. **Controlled Minting**:
+   - Only the admin can mint tokens
+   - Minting can be paused in emergency situations
+   - All mint operations are logged with events
+
+### Emergency Controls
+
+1. **Pause Mechanism**:
+   - Allows the admin to immediately pause minting and burning
+   - Provides protection against potential exploits or issues
+   - Can be resumed when the situation is resolved
+   - Status changes are logged with events
+
+2. **Validation Checks**:
+   - Extensive validation to prevent invalid operations
+   - Checks for valid amounts, authorities, and state conditions
+   - Custom error messages for better debugging
+
+## Technical Details
+
+### Token Specifications
+
+- **Name**: GTBTC (GT Bitcoin)
+- **Decimals**: 6 (same as standard SPL tokens)
+- **Program ID**: `gtMN4gZKmXpfm5CxeswjxiXL3oh1iKjsA5ET7po3XbU`
+- **Initial Exchange Ratio**: 1 GTBTC = 1 BTC
+
+### Program Derived Addresses (PDAs)
+
+The contract uses several PDAs for deterministic address generation:
+
+1. **Auth Store PDA**:
+   - Seed: `auth_store`
+   - Stores the contract configuration
+   - Created during initialization
+
+2. **GTBTC Mint PDA**:
+   - Seeds: `mint` + `gtbtc_mint_seed`
+   - The token mint address
+   - Created during initialization
+
+3. **GTBTC Authority PDA**:
+   - Seed: `gtbtc_authority`
+   - The authority for minting tokens
+   - Used for token operations
+
+### Exchange Ratio Mechanism
+
+The exchange ratio represents the conversion rate between GTBTC and BTC:
+- A ratio of 1 means 1 GTBTC = 1 BTC
+- A ratio of 2 means 1 GTBTC = 2 BTC
+- The ratio can only be updated by the designated exchange ratio operator
+- The ratio must be at least 1
+- Changes to the ratio are logged with events
+
+## Development and Testing
+
+### Local Development
+
+To set up the development environment:
+
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+
+2. Build the program:
+   ```bash
+   anchor build
+   ```
+
+3. Deploy to local validator:
+   ```bash
+   anchor deploy
+   ```
+
+### Testing
+
+The project includes comprehensive test suites:
+
+1. **Unit Tests**:
+   - Test individual functions in isolation
+   - Verify error conditions and edge cases
+   - Located in the `tests` directory
+
+2. **Integration Tests**:
+   - Test end-to-end scenarios
+   - Verify interactions between different components
+   - Ensure all functionality works as expected
+
+To run tests:
+```bash
+anchor test
+```
+
+## Deployment
+
+### Devnet Deployment
+
+To deploy to Solana devnet:
+
+1. Update `Anchor.toml` with your devnet configuration
+2. Build and deploy:
+   ```bash
+   anchor build
+   anchor deploy --provider.cluster devnet
+   ```
+
+### Mainnet Deployment
+
+For mainnet deployment:
+
+1. Update `Anchor.toml` with your mainnet configuration
+2. Build and deploy:
+   ```bash
+   anchor build
+   anchor deploy --provider.cluster mainnet-beta
+   ```
+
+## Client Integration
+
+### JavaScript/TypeScript
+
+Example of interacting with the GTBTC contract using the Anchor client:
+
+```typescript
+import * as anchor from '@coral-xyz/anchor';
+import { Program } from '@coral-xyz/anchor';
+import { PublicKey } from '@solana/web3.js';
+import { SolanaGtBtc } from '../target/types/solana_gt_btc';
+
+// Initialize the program
+const provider = anchor.AnchorProvider.env();
+anchor.setProvider(provider);
+const program = anchor.workspace.SolanaGtBtc as Program<SolanaGtBtc>;
+
+// Initialize the contract
+const initializeTx = await program.methods
+  .initialize({
+    operatorPubKey: operatorKeypair.publicKey,
+    gtbtcMintSeed: 'gtbtc_v1',
+    maxSupply: new anchor.BN('1000000000000') // 1 million GTBTC
+  })
+  .accounts({
+    admin: provider.wallet.publicKey,
+    // other accounts...
+  })
+  .rpc();
+
+// Mint GTBTC
+const mintTx = await program.methods
+  .mintGtbtc({
+    amount: new anchor.BN('1000000'), // 1 GTBTC
+    gtbtcMintSeed: 'gtbtc_v1'
+  })
+  .accounts({
+    admin: provider.wallet.publicKey,
+    // other accounts...
+  })
+  .rpc();
+```
+
+## Dependencies
+
+- **Anchor Framework**: `@coral-xyz/anchor` (v0.30.1)
+  - Solana's framework for building secure smart contracts
+  - Provides a more developer-friendly experience
+
+- **Solana Web3.js**: `@solana/web3.js` (v1.98.2)
+  - Core Solana JavaScript API
+  - Used for interacting with the Solana blockchain
+
+- **SPL Token**: `@solana/spl-token` (v0.4.13)
+  - Solana Program Library token implementation
+  - Used for token operations
 
 ## License
 
-MIT License
-
-## Contributing
-
-Issues and Pull Requests are welcome!
-
-## Support
-
-If you have any questions, please create an Issue or contact the development team.
+ISC
